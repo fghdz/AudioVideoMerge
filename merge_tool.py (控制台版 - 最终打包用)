@@ -1,0 +1,119 @@
+import subprocess
+import os
+import sys
+
+def get_ffmpeg_path():
+    if getattr(sys, 'frozen', False):
+        base = sys._MEIPASS
+    else:
+        base = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(base, 'ffmpeg.exe')
+
+FFMPEG = get_ffmpeg_path()
+
+def merge_one(video, audio, output):
+    cmd = [FFMPEG, "-i", video, "-i", audio,
+           "-c:v", "copy", "-c:a", "aac",
+           "-map", "0:v:0", "-map", "1:a:0",
+           "-shortest", "-y", output]
+    subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    if os.path.exists(output) and os.path.getsize(output) > 0:
+        return True, os.path.getsize(output) // 1024
+    return False, 0
+
+def scan_directory(path):
+    files = os.listdir(path)
+    mp4_map = {}
+    mp3_set = set()
+    for f in files:
+        fp = os.path.join(path, f)
+        if not os.path.isfile(fp):
+            continue
+        base, ext = os.path.splitext(f)
+        ext_l = ext.lower()
+        if ext_l == '.mp4' and '(合成)' not in base:
+            mp4_map[base] = fp
+        elif ext_l == '.mp3':
+            mp3_set.add(base)
+    pairs = []
+    for base, vp in mp4_map.items():
+        ap = os.path.join(path, base + '.mp3')
+        if base in mp3_set and os.path.exists(ap):
+            pairs.append((base, vp, ap))
+    return pairs
+
+def main():
+    if os.name == 'nt':
+        os.system('chcp 65001 > nul')
+    os.system('cls' if os.name == 'nt' else 'clear')
+
+    if not os.path.exists(FFMPEG):
+        input("错误：未找到 ffmpeg.exe，请将其放在本程序同目录下\n按回车退出...")
+        return
+
+    print("=" * 52)
+    print("      音视频合成工具 v1.0")
+    print("=" * 52)
+    print()
+
+    target_dir = os.getcwd()
+    if len(sys.argv) > 1:
+        d = sys.argv[1].strip('"')
+        if os.path.isdir(d):
+            target_dir = d
+
+    print("扫描目录: " + target_dir)
+    print()
+
+    pairs = scan_directory(target_dir)
+    if not pairs:
+        print("未找到匹配的 MP4+MP3 文件对")
+        print("提示: 文件需同名且不含\"(合成)\"标记")
+        input("\n按回车退出...")
+        return
+
+    print("-" * 45)
+    print("找到以下待合成文件：")
+    print("-" * 45)
+    for i, (base, v, a) in enumerate(pairs):
+        vsize = os.path.getsize(v) // 1024
+        asize = os.path.getsize(a) // 1024
+        print(f"  [{i+1}] {base}.mp4  ({vsize} KB)  +  {base}.mp3  ({asize} KB)")
+    print("-" * 45)
+    print()
+
+    confirm = input("确认合成这些文件？(y/回车=确认, n=取消): ").strip().lower()
+    if confirm == 'n':
+        print("已取消")
+        input("\n按回车退出...")
+        return
+
+    print()
+    print("-" * 45)
+    print("开始合成...")
+    print("-" * 45)
+
+    success = 0
+    fail = 0
+    for i, (base, vp, ap) in enumerate(pairs):
+        out = os.path.join(target_dir, f"{base}(合成).mp4")
+        print(f"\n[{i+1}/{len(pairs)}] {base}... ", end='', flush=True)
+        ok, size_kb = merge_one(vp, ap, out)
+        if ok:
+            print(f"OK! {size_kb} KB")
+            success += 1
+        else:
+            print("失败")
+            fail += 1
+
+    print()
+    print("=" * 40)
+    print("完成！")
+    print(f"  成功: {success} 个")
+    print(f"  失败: {fail} 个")
+    print(f"  输出目录: {target_dir}")
+    print("=" * 40)
+    input("\n按回车退出...")
+
+if __name__ == '__main__':
+    main()
