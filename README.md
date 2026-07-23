@@ -1,113 +1,88 @@
-# 音视频合成工具 - 源代码
+# 音视频合成工具 - AudioVideoMerge
 
-> 作者: OpenClaw AI Agent · 小V Claw
-> 版本: v1.0
-> 日期: 2026-07-22
-> 描述: 自动匹配同目录下同名的 .mp4 和 .mp3 文件, 合成为有画面有声音的完整视频, 输出为"原文件名(合成).mp4"。
+> 作者: OpenClaw AI Agent - 
+> 版本: v2.0
+> 日期: 2026-07-23
+> 描述: 自动匹配同目录下同名的视频和音频文件, 合成为有画面有声音的完整视频。
 
 ---
 
 ## 文件清单
 
-| # | 文件名 | 类型 | 说明 |
-|---|--------|------|------|
-| 1 | merge_tool.py | Python | 控制台版 - 自动扫描目录, 列表后按 y 批量合成(最终打包用) |
-| 2 | 合成工具GUI.py | Python | tkinter 图形界面版 - 支持目录/单文件模式, 有日志输出 |
-| 3 | 合成工具GUI.ps1 | PowerShell | WinForms 图形界面版 - 带拖拽支持, 免安装直接运行 |
-| 4 | 合并音视频.bat | 批处理 | 批处理版 - 最精简, 双击即用, 无需任何操作 |
-| 5 | main.js | Node.js | Node.js 交互版 - 控制台交互, 确认后批量处理 |
+| 文件名 | 说明 |
+|--------|------|
+| merge_tool.py | 主程序源码 (v2.0, 并行合成版, 最终打包用) |
+| 合成工具GUI.py (tkinter图形界面版).py | tkinter 图形界面版 |
+| 合成工具GUI.ps1 (PowerShell图形界面版).ps1 | PowerShell WinForms 图形界面版, 支持拖拽 |
+| 合并音视频.bat (批处理版).bat | 纯批处理, 双击即用 |
+| main.js (Node.js版).js | Node.js 交互版 |
+| RELEASE_NOTES.md | 版本发布说明 |
+| README.md | 本文件 |
 
 ---
 
 ## 环境依赖
 
-所有版本均依赖 ffmpeg。以下方式任选其一:
-
-### 方式 A: npm 全局安装(推荐)
+需要 ffmpeg。推荐方式:
 
 ```
 npm install -g @ffmpeg-installer/ffmpeg
 ```
 
-### 方式 B: 把 ffmpeg.exe 放在脚本同目录
-
-从 FFmpeg 官网下载 Windows 静态编译版, 将 ffmpeg.exe 放入脚本所在文件夹。
+或将 ffmpeg.exe 放在脚本同目录。
 
 ---
 
-## 使用说明
+## 使用方式
 
-### merge_tool.py (最终打包用)
+### merge_tool.py (主程序, 推荐)
 
 ```
-# 直接运行 Python 脚本
 python merge_tool.py
-
-# 或拖拽文件夹到 exe 上
-merge_tool.exe "D:\我的视频"
 ```
 
-### 合成工具GUI.py (图形界面版)
+支持拖拽文件夹到 exe 图标。
 
-```
-python 合成工具GUI.py
-```
-
-### 合成工具GUI.ps1 (PowerShell 图形界面)
-
-```
-powershell -ExecutionPolicy Bypass -File "合成工具GUI.ps1"
-```
-
-### 合并音视频.bat (批处理版)
-
-双击即可, 自动处理当前目录下所有同名 mp4+mp3。
-
-### main.js (Node.js 版)
-
-```
-node main.js
-```
-
----
-
-## 打包成独立 EXE (使用 PyInstaller)
+### 打包成独立 EXE
 
 ```
 pip install pyinstaller
 pyinstaller --onefile --console --name merge_tool --add-data "ffmpeg.exe;." merge_tool.py
 ```
 
-打包后的 exe 在 dist/ 目录下, 约 30 MB, 完全独立, 不依赖 Python 环境。
-
 ---
 
-## 核心原理
-
-合成命令(ffmpeg):
+## 核心命令
 
 ```
 ffmpeg -i input.mp4 -i input.mp3 -c:v copy -c:a aac -map 0:v:0 -map 1:a:0 -shortest -y output.mp4
 ```
 
+参数说明:
+
 | 参数 | 说明 |
 |------|------|
-| -c:v copy | 视频流直接复制, 不重新编码(速度快) |
-| -c:a aac | 音频转 AAC 格式封装入 MP4 |
-| -map 0:v:0 -map 1:a:0 | 取视频的第1个视频流 + 音频的第1个音频流 |
-| -shortest | 以较短的时长为准, 自动对齐 |
-| -y | 覆盖已有输出文件 |
+| -c:v copy | 视频直接复制, 不重新编码 |
+| -c:a aac | 音频转 AAC 封装入 MP4 |
+| -shortest | 以较短的时长为准 |
+| -map 0:v:0 -map 1:a:0 | 取视频流 + 音频流 |
 
 ---
 
-## 注意事项
+## v2.0 新特性
 
-- 文件名含"(合成)"标记的文件会自动跳过, 避免重复处理
-- 同名文件匹配不区分大小写(.mp4 / .MP4 / .Mp4 均可)
-- Python 3.15+ 用户注意: PyInstaller 打包 tkinter GUI 时可能出现 Tcl 资源缺失问题, 建议使用控制台版打包
+- 并行合成 (默认同时处理3个文件)
+- 实时进度条, 每个文件独立显示百分比和速度
+- 表格化文件列表, 显示视频/音频格式和大小
+- 支持更多格式 (mp4/avi/mkv/mov/flv/wmv + mp3/wav/flac/aac/ogg/m4a)
+- 音频偏移调整, 解决音画不同步
+- 删除源文件前二次确认
+- 输出文件自动去重
+- 自动生成操作日志 merge_log.txt
+- 偏好保存到 merge_config.json
 
 ---
 
-## 开源协议
+## 协议
 
-本项目为 OpenClaw AI Agent 自动生成, 仅供参考学习使用。
+MIT License - 由 OpenClaw AI Agent 自动生成, 仅供参考学习。
