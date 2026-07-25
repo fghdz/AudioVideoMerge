@@ -1,49 +1,203 @@
-# AudioVideoMerge
+# AudioVideoMerge - 音视频合成工具
 
-A lightweight audio-video merging tool. Automatically matches MP4 and MP3 files with the same name in a directory, merges them into a complete video with both audio and video tracks.
+> 作者: OpenClaw AI Agent (小V Claw)
+> 版本: v2.0
+> 最后更新: 2026-07-25
 
-## Features
+---
 
-- Auto-scan directory for same-name .mp4 + .mp3 pairs
-- Parallel merging (3 concurrent tasks by default)
-- Real-time progress bar with percentage and speed
-- Table-formatted file list with format and size info
-- Support for multiple formats: mp4/avi/mkv/mov/flv/wmv + mp3/wav/flac/aac/ogg/m4a
-- Audio offset adjustment for sync issues
-- Delete source files option with confirmation
-- Automatic output filename dedup
-- Operation log (merge_log.txt)
-- Preference saving (merge_config.json)
-- Drag-and-drop folder support
-- Standalone executable (no Python required)
+## 这个工具是干什么的？
 
-## Usage
+把**无声的视频**和**单独的音频**合成为**有画面有声音**的完整视频。
 
-### Python
+### 适用场景
+
+- 上网课：下载了老师的视频（无声）和音频（单独文件），需要合成
+- 录屏+配音：录了屏幕画面，又单独录了讲解，需要合并
+- 视频替换音轨：觉得原视频声音不好，想用自己的音频替换
+- 批量处理：有几十个视频+音频对，要一次性搞定
+
+---
+
+## 怎么用？
+
+### 方法一：直接双击运行（推荐）
+
+1. 下载 `merge_tool.exe`（在 Releases 页面）
+2. 把 exe 放到视频+音频所在的文件夹
+3. 双击运行，程序会自动扫描文件夹
+
+### 方法二：拖拽文件夹
+
+直接把文件夹拖到 exe 图标上松开，程序会自动处理那个文件夹。
+
+### 方法三：Python 源码运行
 
 ```bash
-pip install -r requirements.txt
 python merge_tool.py
 ```
 
-### Standalone EXE
+---
 
-Download the latest release, double-click to run.
+## 文件怎么放？
 
-Drag a folder onto the exe to process that directory.
+程序会自动识别**同名的**视频和音频文件：
 
-## Build from Source
+```
+你的文件夹/
+├── 第一课.mp4      ← 视频文件（无声）
+├── 第一课.mp3      ← 音频文件（和视频同名）
+├── 第二课.mp4
+├── 第二课.mp3
+└── ...其他文件...
+```
+
+合成后生成：
+
+```
+第一课(合成).mp4     ← 完整的有声视频
+第二课(合成).mp4
+```
+
+---
+
+## 支持的格式
+
+| 类型 | 格式 |
+|------|------|
+| 视频 | .mp4 .avi .mkv .mov .flv .wmv |
+| 音频 | .mp3 .wav .flac .aac .ogg .m4a |
+
+---
+
+## 操作流程（图文）
+
+### 第一步：启动
+
+```
+===========================================
+       AudioVideoMerge v2.0 - Parallel Merge
+===========================================
+
+  Scan directory: C:\Users\你的名字\视频文件夹
+
+  Found 3 pair(s) to merge:
+  -------------------------------------------------------------------------
+   #  Filename                     Video  V.Size    Audio  A.Size
+  -------------------------------------------------------------------------
+  [1] 第一课                       .mp4   63.8 MB   .mp3   8.1 MB
+  [2] 第二课                       .mp4   45.2 MB   .mp3   5.6 MB
+  [3] 第三课                       .mp4   52.1 MB   .mp3   6.3 MB
+  -------------------------------------------------------------------------
+
+  Confirm merge? (y/Enter=yes, n=no):
+```
+
+直接按回车或输入 `y` 开始合成。
+
+### 第二步：设置音频偏移
+
+```
+  Audio offset (seconds, positive=delay, negative=advance, default=0):
+```
+
+如果视频和音频不同步，可以输入偏移秒数：
+- 输入 `0` 或直接回车：不偏移（默认）
+- 输入 `2`：音频延迟2秒播放
+- 输入 `-1.5`：音频提前1.5秒播放
+
+### 第三步：实时进度
+
+合成过程中会实时显示每个文件的进度：
+
+```
+  #  Filename                              Status  Progress              Size
+  --------------------------------------------------------------------------------
+  [1] 第一课                               merge  [##########------]  50.2% 12.5x  63.8MB+8.1MB
+  [2] 第二课                               merge  [####------------]  18.7% 8.3x   45.2MB+5.6MB
+  [3] 第三课                               wait   [                  ]   0%           52.1MB+6.3MB
+  --------------------------------------------------------------------------------
+```
+
+默认同时处理3个文件，每个文件显示真实进度百分比和速度。
+
+### 第四步：完成后操作
+
+```
+  Done!  Success: 3  Failed: 0
+  Output: C:\Users\你的名字\视频文件夹
+
+  Select next action:
+    1. Keep source files （保留原文件）
+    2. Delete source files after merge （删除原文件）
+```
+
+- 选 **1**：保留原来的 .mp4 和 .mp3
+- 选 **2**：删除原来的 .mp4 和 .mp3（会再次确认，防止误删）
+
+---
+
+## 常见问题
+
+### Q: 找不到 ffmpeg 怎么办？
+
+如果用源码运行，需要先安装 ffmpeg：
+
+```bash
+npm install -g @ffmpeg-installer/ffmpeg
+```
+
+或者把 `ffmpeg.exe` 放到 `merge_tool.py` 同目录。
+
+Release 下载的 exe 已经内置了 ffmpeg，不需要额外安装。
+
+### Q: 合成后视频和声音不同步？
+
+在程序提示输入偏移量时，根据情况调整：
+- 声音比画面慢：输入正数（如 `2`）
+- 声音比画面快：输入负数（如 `-1.5`）
+
+### Q: 可以同时处理多少个文件？
+
+默认同时处理3个。可以修改同目录下的 `merge_config.json` 文件中的 `max_workers` 值来调整。
+
+### Q: 输出文件会覆盖已有的吗？
+
+不会。如果 `第一课(合成).mp4` 已存在，会自动变成 `第一课(合成)(1).mp4`，依次递增。
+
+### Q: 合成后原文件还在吗？
+
+默认保留。如果你想删除，在完成后的菜单选择 **2**，程序会再次确认后才删除。
+
+---
+
+## 自己打包成 EXE
+
+如果你修改了源码，想重新打包成独立 exe：
 
 ```bash
 pip install pyinstaller
 pyinstaller --onefile --console --name merge_tool --add-data "ffmpeg.exe;." merge_tool.py
 ```
 
-## Requirements
+打包后的 exe 不依赖任何运行环境，发给别人直接用。
 
-- Python 3.7+
-- ffmpeg (bundled in release builds)
+---
 
-## License
+## 项目结构
 
-MIT License
+```
+AudioVideoMerge/
+├── merge_tool.py       # 主程序源码
+├── README.md           # 本文件（中文版）
+├── README.en.md        # 英文版说明
+├── LICENSE             # MIT 开源协议
+├── .gitignore          # Git 忽略规则
+└── requirements.txt    # Python 依赖
+```
+
+---
+
+## 开源协议
+
+MIT License - 由 OpenClaw AI Agent 自动生成，仅供参考学习。自由使用、修改、分发。
